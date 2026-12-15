@@ -1,0 +1,1686 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BYFinance - Private Wealth & Catatan Keuangan</title>
+  <link rel="icon" href="https://i.imageupload.app/497023866a8e805eee59.jpeg">
+  <link rel="shortcut icon" href="https://i.imageupload.app/497023866a8e805eee59.jpeg">
+  <style>
+    :root {
+      --accent: #38BDF8;
+      --accent-secondary: #E2E8F0;
+      --accent-glow: rgba(56, 189, 248, 0.38);
+      --bg-main: #04060d;
+      --card-bg: rgba(15, 22, 38, 0.78);
+      --header-bg: rgba(10, 15, 28, 0.88);
+      --border-color: rgba(255, 255, 255, 0.12);
+      --border-highlight: rgba(255, 255, 255, 0.22);
+      --card-blur: 16px;
+      --card-shadow: 0 14px 36px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      --mouse-x: 50%;
+      --mouse-y: 30%;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
+      background-color: var(--bg-main);
+      background-image: radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.14), transparent 60%);
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      color: #f1f5f9;
+      min-height: 100vh;
+      transition: background 0.4s ease, color 0.25s ease;
+      position: relative;
+      overflow-x: hidden;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Overlay Spotlight Mengikuti Kursor */
+    #spotlightOverlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      display: none;
+      background: radial-gradient(
+        480px circle at var(--mouse-x) var(--mouse-y),
+        var(--accent-glow),
+        transparent 72%
+      );
+      opacity: 0.34;
+    }
+    body.fx-spotlight-on #spotlightOverlay { display: block; }
+
+    /* Kanvas Efek Partikel */
+    #fxCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 2;
+      display: none;
+    }
+    body.fx-particles-on #fxCanvas { display: block; }
+
+    /* Gaya Layar Masuk Sandi (VIP Vault) */
+    #lockScreen {
+      position: fixed;
+      inset: 0;
+      background-size: cover;
+      background-position: center;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .lock-box {
+      width: 100%;
+      max-width: 380px;
+      background: linear-gradient(155deg, rgba(22, 16, 28, 0.84), rgba(8, 10, 18, 0.95));
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--accent);
+      border-radius: 20px;
+      padding: 32px 28px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75), 0 0 35px var(--accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      animation: popIn 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .vip-badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--accent);
+      color: #fff;
+      background: rgba(255, 255, 255, 0.06);
+      margin-bottom: 12px;
+    }
+    .lock-box h3 { font-size: 22px; margin-bottom: 6px; color: #ffffff; letter-spacing: 0.3px; }
+    .lock-box p { font-size: 13px; color: #94a3b8; margin-bottom: 20px; }
+    .lock-box input { margin-bottom: 12px; text-align: center; font-size: 16px; letter-spacing: 3px; }
+    .lock-box button { width: 100%; padding: 13px; font-size: 14px; letter-spacing: 0.5px; }
+    .lock-error { color: #f87171; font-size: 12px; min-height: 18px; margin-bottom: 10px; }
+
+    .app-locked { overflow: hidden; }
+    .app-locked #appContent { filter: blur(14px) brightness(0.7); pointer-events: none; user-select: none; }
+
+    /* Header Mewah (Tidak menempel saat di-scroll) */
+    header {
+      padding: 16px 7%;
+      background: var(--header-bg);
+      backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      position: relative;
+      z-index: 100;
+      overflow: hidden;
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
+    }
+    body.fx-header-glow header::after {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      left: -100%;
+      width: 100%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent), var(--accent-secondary), var(--accent), transparent);
+      animation: headerSweep 4.5s linear infinite;
+    }
+    @keyframes headerSweep {
+      0% { left: -100%; }
+      100% { left: 100%; }
+    }
+
+    .brand-wrap { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .logo { font-size: 23px; font-weight: 800; color: var(--accent); letter-spacing: 0.8px; white-space: nowrap; }
+    .logo span { color: #ffffff; }
+    .header-tag {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #cbd5e1;
+      white-space: nowrap;
+    }
+    .header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+
+    .container {
+      max-width: 1160px;
+      margin: auto;
+      padding: 32px 20px;
+      position: relative;
+      z-index: 3;
+    }
+
+    .hero-header { text-align: center; margin-bottom: 28px; }
+    h2 {
+      font-size: 34px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      margin-bottom: 8px;
+      text-shadow: 0 4px 18px rgba(0, 0, 0, 0.65);
+    }
+    body.fx-title-gradient h2 {
+      background: linear-gradient(120deg, #ffffff 15%, var(--accent) 52%, var(--accent-secondary) 88%);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: none;
+      filter: drop-shadow(0 4px 16px rgba(0, 0, 0, 0.6));
+      animation: titleShine 5.5s linear infinite;
+    }
+    @keyframes titleShine {
+      0% { background-position: 0% center; }
+      100% { background-position: 200% center; }
+    }
+    .subtitle {
+      color: #cbd5e1;
+      font-size: 14px;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      opacity: 0.9;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
+    }
+
+    /* Cards Statistik Mewah */
+    .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 30px; }
+    .card {
+      background: linear-gradient(160deg, rgba(28, 39, 64, 0.82), var(--card-bg));
+      backdrop-filter: blur(var(--card-blur));
+      padding: 22px 20px;
+      border-radius: 16px;
+      border: 1px solid var(--border-color);
+      box-shadow: var(--card-shadow);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.28s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .card::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 16px;
+      right: 16px;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      opacity: 0.75;
+    }
+    .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; position: relative; z-index: 1; }
+    .card p { color: #94a3b8; font-size: 11px; font-weight: 700; letter-spacing: 1px; margin: 0; }
+    .card-icon { font-size: 16px; opacity: 0.85; }
+    .card h3 { font-size: 24px; font-weight: 800; color: #ffffff; position: relative; z-index: 1; letter-spacing: 0.3px; }
+    .card.highlight-saldo {
+      border-color: rgba(255, 255, 255, 0.22);
+      background: linear-gradient(145deg, rgba(35, 45, 75, 0.88), rgba(14, 19, 34, 0.92));
+    }
+    .card.highlight-saldo h3 { color: var(--accent); }
+
+    .green { color: #4ade80; }
+    .red { color: #f87171; }
+
+    /* Efek Shimmer Kilau pada Kartu */
+    body.fx-card-shimmer .card::before,
+    body.fx-card-shimmer .section::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -135%;
+      width: 75%;
+      height: 100%;
+      background: linear-gradient(
+        115deg,
+        transparent 20%,
+        rgba(255, 255, 255, 0.09) 50%,
+        transparent 80%
+      );
+      transform: skewX(-22deg);
+      transition: left 0.7s ease;
+      pointer-events: none;
+      z-index: 0;
+    }
+    body.fx-card-shimmer .card:hover::before,
+    body.fx-card-shimmer .section:hover::before {
+      left: 155%;
+    }
+
+    /* Gaya Kartu: Royal Luxury (Default) */
+    body.style-luxury .card,
+    body.style-luxury .section {
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+    /* Gaya Kartu: Neon Glow */
+    body.style-neon .card,
+    body.style-neon .section {
+      border-color: var(--accent);
+      box-shadow: 0 0 22px var(--accent-glow), inset 0 0 14px rgba(255, 255, 255, 0.04);
+    }
+    /* Gaya Kartu: Solid Modern */
+    body.style-solid .card,
+    body.style-solid .section {
+      background: #101829;
+      backdrop-filter: none;
+    }
+
+    /* Efek Hover Kartu */
+    @media (hover: hover) {
+      body.fx-card-hover .card:hover,
+      body.fx-card-hover .section:hover {
+        transform: translateY(-4px);
+        border-color: var(--accent);
+        box-shadow: 0 16px 34px rgba(0, 0, 0, 0.5), 0 0 18px var(--accent-glow);
+      }
+    }
+
+    /* Animasi Muncul */
+    body.fx-enter-anim .card,
+    body.fx-enter-anim .section {
+      animation: fadeUp 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.94); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    /* Mode Compact */
+    body.fx-compact .section { padding: 16px; margin-bottom: 16px; }
+    body.fx-compact .card { padding: 15px; }
+    body.fx-compact th, body.fx-compact td { padding: 10px; }
+
+    /* Sections & Forms */
+    .section {
+      background: linear-gradient(165deg, rgba(22, 33, 56, 0.82), var(--card-bg));
+      backdrop-filter: blur(var(--card-blur));
+      border: 1px solid var(--border-color);
+      padding: 24px;
+      border-radius: 16px;
+      margin-bottom: 24px;
+      box-shadow: var(--card-shadow);
+      transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .section h3 {
+      margin-bottom: 18px;
+      font-size: 17px;
+      letter-spacing: 0.4px;
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; position: relative; z-index: 1; }
+    .full-span { grid-column: 1 / -1; }
+    .field-label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 6px; font-weight: 500; }
+
+    input, select {
+      width: 100%;
+      padding: 12px 14px;
+      background: rgba(8, 14, 26, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 10px;
+      color: white;
+      outline: none;
+      font-size: 15px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+    input[type="file"] { padding: 9px; font-size: 13px; }
+    input[type="color"] { padding: 4px; height: 42px; cursor: pointer; }
+    input[type="range"] { padding: 0; accent-color: var(--accent); cursor: pointer; }
+    input:focus, select:focus {
+      border-color: var(--accent);
+      background: rgba(12, 20, 38, 0.98);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    /* Tombol Mewah & Ripple */
+    button {
+      border: 0;
+      padding: 11px 18px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 700;
+      transition: transform 0.16s ease, box-shadow 0.22s ease, filter 0.2s ease;
+      font-size: 13px;
+      position: relative;
+      overflow: hidden;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+    }
+    button:hover { transform: translateY(-2px); filter: brightness(1.08); }
+    button:active { transform: scale(0.96) translateY(0); }
+
+    .ripple-circle {
+      position: absolute;
+      border-radius: 50%;
+      transform: scale(0);
+      background: rgba(255, 255, 255, 0.35);
+      pointer-events: none;
+      animation: rippleAnim 0.55s ease-out forwards;
+    }
+    @keyframes rippleAnim {
+      to { transform: scale(3.5); opacity: 0; }
+    }
+
+    .primary {
+      background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 75%, #000));
+      color: white;
+      box-shadow: 0 4px 14px var(--accent-glow);
+    }
+    .primary:hover { box-shadow: 0 8px 24px var(--accent-glow); }
+    .success { background: linear-gradient(135deg, #16a34a, #15803d); color: white; }
+    .danger { background: linear-gradient(135deg, #e11d48, #be123c); color: white; }
+    .muted { background: rgba(51, 65, 85, 0.85); color: #f1f5f9; border: 1px solid rgba(255, 255, 255, 0.08); }
+    .panel-btn {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05));
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #fff;
+    }
+    .panel-btn:hover { border-color: var(--accent); box-shadow: 0 0 14px var(--accent-glow); }
+
+    .form-actions { margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap; position: relative; z-index: 1; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; position: relative; z-index: 1; }
+    .tabs button { background: rgba(30, 41, 59, 0.85); color: #cbd5e1; border: 1px solid rgba(255, 255, 255, 0.08); }
+    .tabs button.active { background: var(--accent); color: #041322; border-color: transparent; box-shadow: 0 4px 16px var(--accent-glow); }
+
+    /* Tabel */
+    table { width: 100%; border-collapse: collapse; min-width: 680px; }
+    th, td { padding: 14px 12px; text-align: left; border-bottom: 1px solid rgba(148, 163, 184, 0.15); font-size: 13px; vertical-align: middle; }
+    th { color: #94a3b8; font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; }
+    tbody tr { transition: background 0.2s ease; }
+    tbody tr:hover { background: rgba(255, 255, 255, 0.03); }
+    .status { padding: 5px 11px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+    .paid { background: rgba(20, 83, 45, 0.8); color: #86efac; border: 1px solid rgba(74, 222, 128, 0.3); }
+    .unpaid { background: rgba(113, 63, 18, 0.8); color: #fde68a; border: 1px solid rgba(250, 204, 21, 0.3); }
+    .empty { text-align: center; padding: 28px; color: #94a3b8; }
+    .table-wrap { overflow-x: auto; position: relative; z-index: 1; -webkit-overflow-scrolling: touch; }
+    .small-btn { padding: 7px 11px; font-size: 12px; margin: 2px; border-radius: 8px; }
+    .bukti-thumb { width: 44px; height: 44px; object-fit: cover; border-radius: 8px; border: 1px solid rgba(255,255,255,0.25); cursor: pointer; vertical-align: middle; margin-right: 6px; }
+    .no-bukti { color: #64748b; font-size: 12px; }
+
+    /* Modal Umum & Panel VIP */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 4, 10, 0.84);
+      backdrop-filter: blur(8px);
+      z-index: 10000;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-y: auto;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-card {
+      background: linear-gradient(165deg, #162038, #0c1222);
+      border: 1px solid var(--accent);
+      border-radius: 20px;
+      padding: 24px;
+      max-width: 620px;
+      width: 100%;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8), 0 0 30px var(--accent-glow);
+      max-height: 90vh;
+      overflow-y: auto;
+      animation: popIn 0.25s ease;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+    }
+    .modal-header h3 { font-size: 18px; color: #fff; letter-spacing: 0.4px; }
+    .close-x { background: transparent; color: #94a3b8; font-size: 22px; padding: 2px 8px; }
+    .close-x:hover { color: #fff; transform: none; }
+
+    /* Tab di dalam Panel Admin */
+    .panel-tabs { display: flex; gap: 6px; margin-bottom: 18px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); padding-bottom: 12px; flex-wrap: wrap; }
+    .panel-tab-btn { background: rgba(30, 41, 59, 0.85); color: #94a3b8; padding: 8px 12px; font-size: 12px; border-radius: 8px; }
+    .panel-tab-btn.active { background: var(--accent); color: #041322; box-shadow: 0 4px 12px var(--accent-glow); }
+    .panel-pane { display: none; }
+    .panel-pane.active { display: block; }
+
+    /* Preset VIP Grid */
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .preset-card {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 12px;
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+    }
+    .preset-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    }
+    .preset-swatch {
+      height: 8px;
+      border-radius: 99px;
+      margin-bottom: 8px;
+    }
+    .preset-card strong { display: block; font-size: 13px; color: #fff; margin-bottom: 2px; }
+    .preset-card span { font-size: 11px; color: #94a3b8; }
+
+    .setting-group { margin-bottom: 15px; }
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(12, 19, 36, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      padding: 12px 14px;
+      border-radius: 12px;
+      margin-bottom: 10px;
+      gap: 12px;
+    }
+    .switch-row strong { display: block; font-size: 13px; color: #f8fafc; }
+    .switch-row span { font-size: 11px; color: #94a3b8; }
+    .switch-row input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0; }
+
+    .color-presets { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .color-dot {
+      width: 30px; height: 30px; border-radius: 50%; border: 2px solid #fff; cursor: pointer;
+      transition: transform 0.15s;
+    }
+    .color-dot:hover { transform: scale(1.15); }
+    .bg-preview-box {
+      width: 100%; height: 90px; border-radius: 10px; border: 1px dashed #475569;
+      margin-top: 8px; background-size: cover; background-position: center;
+      display: flex; align-items: center; justify-content: center; font-size: 12px; color: #cbd5e1;
+      text-shadow: 0 1px 4px #000;
+    }
+
+    /* Toast Notifikasi */
+    #toast {
+      position: fixed; bottom: 20px; right: 20px; left: 20px; max-width: 380px; margin-left: auto;
+      background: linear-gradient(135deg, #16a34a, #15803d);
+      color: #fff;
+      padding: 12px 18px; border-radius: 12px; font-size: 13px; font-weight: 700;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5); z-index: 20000;
+      opacity: 0; transform: translateY(20px); pointer-events: none; transition: all 0.3s ease;
+      border: 1px solid rgba(255, 255, 255, 0.2); text-align: center;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+
+    footer { text-align: center; color: #94a3b8; padding: 28px 16px; font-size: 12px; position: relative; z-index: 3; letter-spacing: 0.5px; }
+
+    /* Optimasi Khusus Layar HP */
+    @media(max-width: 750px) {
+      .cards { grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 22px; }
+      .card { padding: 16px 14px; border-radius: 16px; }
+      .card h3 { font-size: 20px; }
+      .card p { font-size: 10px; letter-spacing: 0.6px; }
+      .container { padding: 18px 13px; }
+      header { padding: 12px 14px; gap: 6px; }
+      .logo { font-size: 19px; letter-spacing: 0.4px; }
+      .header-tag { display: none; }
+      .header-right { gap: 5px; }
+      .small-btn { padding: 6px 9px; font-size: 11px; }
+      .form-grid { grid-template-columns: 1fr; gap: 11px; }
+      .full-span { grid-column: auto; }
+      .section { padding: 18px 15px; border-radius: 16px; margin-bottom: 18px; }
+      .hero-header { margin-bottom: 20px; }
+      h2 { font-size: 24px; }
+      .subtitle { font-size: 12px; letter-spacing: 0.8px; }
+      .preset-grid { grid-template-columns: 1fr; }
+    }
+    @media(max-width: 380px) {
+      .cards { grid-template-columns: 1fr; }
+      .logo { font-size: 17px; }
+    }
+  </style>
+</head>
+<body class="app-locked">
+
+<!-- Spotlight Mengikuti Kursor -->
+<div id="spotlightOverlay"></div>
+
+<!-- Kanvas Efek Visual -->
+<canvas id="fxCanvas"></canvas>
+
+<!-- Menu Masuk Sandi -->
+<div id="lockScreen">
+  <form class="lock-box" onsubmit="bukaAkses(event)">
+    <div class="vip-badge">Private Vault</div>
+    <div class="logo" style="margin-bottom:8px">BAYU<span>FINANCE.</span></div>
+    <h3>Akses Terkunci</h3>
+    <p>Masukkan sandi pribadi untuk membuka brankas keuangan.</p>
+    <input id="inputSandi" type="password" placeholder="••••••••" autocomplete="current-password" required>
+    <div class="lock-error" id="pesanError"></div>
+    <button type="submit" class="primary">Buka Brankas</button>
+  </form>
+</div>
+
+<!-- Modal Preview Bukti Transfer -->
+<div id="buktiModal" class="modal-overlay" onclick="tutupModal('buktiModal')">
+  <div class="modal-card" style="text-align:center" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <h3 id="judulBukti">Bukti Transfer</h3>
+      <button type="button" class="close-x" onclick="tutupModal('buktiModal')">&times;</button>
+    </div>
+    <img id="gambarBuktiModal" src="" alt="Bukti Transfer" style="max-width:100%;max-height:65vh;border-radius:12px;border:1px solid #334155;margin-bottom:14px">
+    <div><button type="button" class="muted small-btn" onclick="tutupModal('buktiModal')">Tutup</button></div>
+  </div>
+</div>
+
+<!-- PANEL PENGATURAN WEBSITE -->
+<div id="panelModal" class="modal-overlay" onclick="tutupModal('panelModal')">
+  <div class="modal-card" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <h3>👑 VIP Control Center</h3>
+      <button type="button" class="close-x" onclick="tutupModal('panelModal')">&times;</button>
+    </div>
+
+    <div class="panel-tabs">
+      <button type="button" class="panel-tab-btn active" onclick="gantiTabPanel('tabPreset', this)">👑 Preset VIP</button>
+      <button type="button" class="panel-tab-btn" onclick="gantiTabPanel('tabEfek', this)">✨ Efek & Animasi</button>
+      <button type="button" class="panel-tab-btn" onclick="gantiTabPanel('tabBackground', this)">🖼️ Background</button>
+      <button type="button" class="panel-tab-btn" onclick="gantiTabPanel('tabTema', this)">🎨 Tema & Teks</button>
+      <button type="button" class="panel-tab-btn" onclick="gantiTabPanel('tabSandi', this)">🔐 Keamanan</button>
+      <button type="button" class="panel-tab-btn" onclick="gantiTabPanel('tabData', this)">💾 Backup</button>
+    </div>
+
+    <!-- TAB VIP PRESET & QUICK CONTROLS -->
+    <div id="tabPreset" class="panel-pane active">
+      <label class="field-label" style="margin-bottom:10px">Pilih Tema Mewah Sekali Klik</label>
+      <div class="preset-grid">
+        <div class="preset-card" onclick="terapkanPreset('platinum')">
+          <div class="preset-swatch" style="background:linear-gradient(90deg,#38BDF8,#E2E8F0)"></div>
+          <strong>🌌 Midnight Platinum</strong>
+          <span>Biru elegan + taburan bintang halus</span>
+        </div>
+        <div class="preset-card" onclick="terapkanPreset('crimson')">
+          <div class="preset-swatch" style="background:linear-gradient(90deg,#FF1E27,#FBBF24)"></div>
+          <strong>🔥 Crimson VIP</strong>
+          <span>Merah eksklusif + aksen emas & bokeh</span>
+        </div>
+        <div class="preset-card" onclick="terapkanPreset('gold')">
+          <div class="preset-swatch" style="background:linear-gradient(90deg,#F59E0B,#FEF08A)"></div>
+          <strong>👑 Royal Gold</strong>
+          <span>Nuansa sultan emas & kilau debu emas</span>
+        </div>
+        <div class="preset-card" onclick="terapkanPreset('emerald')">
+          <div class="preset-swatch" style="background:linear-gradient(90deg,#10B981,#34D399)"></div>
+          <strong>💎 Obsidian Emerald</strong>
+          <span>Hijau private banking + bingkai neon</span>
+        </div>
+      </div>
+
+      <div class="switch-row">
+        <div>
+          <strong>👁️ Mode Privasi (Sensor Nominal)</strong>
+          <span>Sembunyikan angka saldo & transaksi menjadi Rp ••••••</span>
+        </div>
+        <input type="checkbox" id="chkPrivasiPanel" onchange="togglePrivasi(this.checked)">
+      </div>
+
+      <div class="switch-row">
+        <div>
+          <strong>🔢 Animasi Angka Berjalan</strong>
+          <span>Angka saldo naik/turun mulus saat diperbarui</span>
+        </div>
+        <input type="checkbox" id="chkCountUp" onchange="updateEfek()">
+      </div>
+    </div>
+
+    <!-- TAB EFEK KEREN -->
+    <div id="tabEfek" class="panel-pane">
+      <div class="switch-row">
+        <div>
+          <strong>Partikel Animasi Interaktif</strong>
+          <span>Partikel bergerak halus & bereaksi saat disentuh</span>
+        </div>
+        <input type="checkbox" id="chkPartikel" onchange="updateEfek()">
+      </div>
+
+      <div class="setting-group">
+        <label class="field-label">Jenis Efek Partikel</label>
+        <select id="selJenisPartikel" onchange="updateEfek()">
+          <option value="bintang">Bintang Berkelip</option>
+          <option value="bokeh">Bokeh Cahaya (Glow)</option>
+          <option value="emas">Kilau Emas (Gold Dust)</option>
+          <option value="salju">Butiran Salju / Kristal</option>
+        </select>
+      </div>
+
+      <div class="setting-group">
+        <label class="field-label">Jumlah Partikel (<span id="labelJumlahPartikel">38</span>)</label>
+        <input type="range" id="rangeJumlahPartikel" min="10" max="90" value="38" oninput="updateEfek()">
+      </div>
+
+      <div class="setting-group">
+        <label class="field-label">Gaya Tampilan Kartu</label>
+        <select id="selGayaKartu" onchange="updateEfek()">
+          <option value="luxury">Royal Luxury (Kaca Berlapis & Trim)</option>
+          <option value="neon">Neon Glow (Bingkai Bercahaya)</option>
+          <option value="solid">Solid Modern (Tegas)</option>
+        </select>
+      </div>
+
+      <div class="switch-row">
+        <div>
+          <strong>Cahaya Mengikuti Kursor</strong>
+          <span>Efek spotlight lembut saat menggerakkan kursor</span>
+        </div>
+        <input type="checkbox" id="chkSpotlight" onchange="updateEfek()">
+      </div>
+
+      <div class="switch-row">
+        <div>
+          <strong>Kilau Shimmer Kartu</strong>
+          <span>Kilauan cahaya melintas saat kartu disentuh</span>
+        </div>
+        <input type="checkbox" id="chkShimmer" onchange="updateEfek()">
+      </div>
+
+      <div class="switch-row">
+        <div>
+          <strong>Efek Gelombang Klik (Ripple)</strong>
+          <span>Pantulan cahaya melingkar saat menekan tombol</span>
+        </div>
+        <input type="checkbox" id="chkRipple" onchange="updateEfek()">
+      </div>
+
+      <div class="switch-row">
+        <div>
+          <strong>Judul Gradasi Berkilau</strong>
+          <span>Warna gradasi dinamis pada judul utama</span>
+        </div>
+        <input type="checkbox" id="chkTitleGradient" onchange="updateEfek()">
+      </div>
+
+      <div class="switch-row">
+        <div>
+          <strong>Suara Klik Halus</strong>
+          <span>Bunyi tap ringan saat tombol ditekan</span>
+        </div>
+        <input type="checkbox" id="chkClickSound" onchange="updateEfek()">
+      </div>
+
+      <div class="switch-row">
+        <div>
+          <strong>Efek Angkat Saat Disentuh</strong>
+          <span>Kartu & kotak terangkat halus saat hover/tap</span>
+        </div>
+        <input type="checkbox" id="chkHoverKartu" onchange="updateEfek()">
+      </div>
+
+      <div class="switch-row">
+        <div>
+          <strong>Garis Cahaya Header</strong>
+          <span>Animasi kilau menyapu di bawah bar navigasi</span>
+        </div>
+        <input type="checkbox" id="chkHeaderGlow" onchange="updateEfek()">
+      </div>
+
+      <div class="switch-row">
+        <div>
+          <strong>Animasi Masuk Elemen</strong>
+          <span>Elemen muncul halus ke atas saat dimuat</span>
+        </div>
+        <input type="checkbox" id="chkEnterAnim" onchange="updateEfek()">
+      </div>
+
+      <div class="switch-row">
+        <div>
+          <strong>Mode Compact (Ringkas)</strong>
+          <span>Jarak antar bagian lebih rapat untuk layar kecil</span>
+        </div>
+        <input type="checkbox" id="chkCompact" onchange="updateEfek()">
+      </div>
+    </div>
+
+    <!-- TAB GANTI BACKGROUND -->
+    <div id="tabBackground" class="panel-pane">
+      <div class="setting-group">
+        <label class="field-label">1. Background Halaman Utama (Dashboard)</label>
+        <input type="file" id="uploadBgMain" accept="image/*" onchange="handleUploadBg(this, 'bgMain')">
+        <input type="text" id="urlBgMain" placeholder="Atau tempel link URL gambar (https://...)" style="margin-top:8px">
+        <div id="previewBgMain" class="bg-preview-box">Preview Background Utama</div>
+        <div style="margin-top:6px;display:flex;gap:8px">
+          <button type="button" class="primary small-btn" onclick="simpanUrlBg('bgMain')">Terapkan URL</button>
+          <button type="button" class="muted small-btn" onclick="hapusBg('bgMain')">Default Mewah</button>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <label class="field-label">Kegelapan Lapisan Background Utama (<span id="labelGelapMain">65</span>%)</label>
+        <input type="range" id="rangeGelapMain" min="10" max="95" value="65" oninput="ubahKegelapanBg(this.value)">
+      </div>
+
+      <hr style="border:0;border-top:1px solid rgba(255,255,255,0.1);margin:16px 0">
+
+      <div class="setting-group">
+        <label class="field-label">2. Background Layar Kunci (Login)</label>
+        <input type="file" id="uploadBgLock" accept="image/*" onchange="handleUploadBg(this, 'bgLock')">
+        <input type="text" id="urlBgLock" placeholder="Atau tempel link URL gambar layar kunci..." style="margin-top:8px">
+        <div id="previewBgLock" class="bg-preview-box">Preview Background Layar Kunci</div>
+        <div style="margin-top:6px;display:flex;gap:8px">
+          <button type="button" class="primary small-btn" onclick="simpanUrlBg('bgLock')">Terapkan URL</button>
+          <button type="button" class="muted small-btn" onclick="resetBgLock()">Reset Default</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB TEMA & TEKS -->
+    <div id="tabTema" class="panel-pane">
+      <div class="setting-group">
+        <label class="field-label">Pilih Warna Aksen Utama</label>
+        <div style="display:flex;gap:10px;align-items:center">
+          <input type="color" id="inputWarnaAksen" value="#38BDF8" style="width:60px" onchange="ubahWarnaAksen(this.value)">
+          <div class="color-presets">
+            <div class="color-dot" style="background:#38BDF8" onclick="ubahWarnaAksen('#38BDF8')" title="Platinum Blue"></div>
+            <div class="color-dot" style="background:#FF1E27" onclick="ubahWarnaAksen('#FF1E27')" title="Crimson VIP"></div>
+            <div class="color-dot" style="background:#F59E0B" onclick="ubahWarnaAksen('#F59E0B')" title="Royal Gold"></div>
+            <div class="color-dot" style="background:#10B981" onclick="ubahWarnaAksen('#10B981')" title="Emerald"></div>
+            <div class="color-dot" style="background:#A855F7" onclick="ubahWarnaAksen('#A855F7')" title="Amethyst"></div>
+            <div class="color-dot" style="background:#EC4899" onclick="ubahWarnaAksen('#EC4899')" title="Rose Gold"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <label class="field-label">Judul Utama Dashboard</label>
+        <input type="text" id="inputJudulWeb" placeholder="Contoh: KEUANGAN DANA SAYA">
+      </div>
+
+      <div class="setting-group">
+        <label class="field-label">Subjudul / Slogan</label>
+        <input type="text" id="inputSubjudulWeb" placeholder="Contoh: SANTAI PASTI AMAN DONG.">
+      </div>
+
+      <button type="button" class="primary" onclick="simpanTeksTema()">Simpan Perubahan Teks & Warna</button>
+    </div>
+
+    <!-- TAB KEAMANAN & SANDI -->
+    <div id="tabSandi" class="panel-pane">
+      <div class="setting-group">
+        <label class="field-label">Kunci Otomatis (Auto-Lock)</label>
+        <select id="selAutoLock" onchange="updateEfek()">
+          <option value="0">Mati (Kunci manual saja)</option>
+          <option value="1">1 Menit tidak aktif</option>
+          <option value="3">3 Menit tidak aktif</option>
+          <option value="5">5 Menit tidak aktif</option>
+        </select>
+      </div>
+
+      <hr style="border:0;border-top:1px solid rgba(255,255,255,0.1);margin:16px 0">
+
+      <div class="setting-group">
+        <label class="field-label">Kata Sandi Saat Ini</label>
+        <input type="password" id="sandiLama" placeholder="Masukkan sandi lama...">
+      </div>
+      <div class="setting-group">
+        <label class="field-label">Kata Sandi Baru</label>
+        <input type="password" id="sandiBaru" placeholder="Minimal 4 karakter...">
+      </div>
+      <div class="setting-group">
+        <label class="field-label">Konfirmasi Kata Sandi Baru</label>
+        <input type="password" id="konfirmasiSandiBaru" placeholder="Ketik ulang sandi baru...">
+      </div>
+      <button type="button" class="primary" onclick="prosesGantiSandi()">Simpan Sandi Baru</button>
+    </div>
+
+    <!-- TAB BACKUP & RESTORE DATA -->
+    <div id="tabData" class="panel-pane">
+      <p style="font-size:13px;color:#94a3b8;margin-bottom:14px">
+        Simpan cadangan seluruh catatan transaksi, tagihan, dan pengaturan VIP Anda ke file `.json` agar aman sewaktu-waktu.
+      </p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px">
+        <button type="button" class="success" onclick="exportData()">⬇️ Download Backup (.json)</button>
+      </div>
+      <div class="setting-group">
+        <label class="field-label">Pulihkan Data dari File Backup (.json)</label>
+        <input type="file" id="fileRestore" accept=".json" onchange="importData(this)">
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Toast Notifikasi -->
+<div id="toast">Pengaturan disimpan!</div>
+
+<!-- KONTEN UTAMA APLIKASI -->
+<div id="appContent">
+  <header>
+    <div class="brand-wrap">
+      <div class="logo">BAYU<span>FINANCE.</span></div>
+      <span class="header-tag">Private Vault</span>
+    </div>
+    <div class="header-right">
+      <button type="button" id="btnQuickPrivasi" class="panel-btn small-btn" onclick="togglePrivasi(!config.modePrivasi)" title="Sensor / Tampilkan Nominal">👁️ Sensor</button>
+      <button type="button" class="panel-btn small-btn" onclick="bukaPanel()">👑 Panel</button>
+      <button type="button" class="muted small-btn" onclick="kunciUlang()">🔒 Kunci</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="hero-header">
+      <h2 id="teksJudulWeb">KEUANGAN DANA SAYA</h2>
+      <p class="subtitle" id="teksSubjudulWeb">SANTAI PASTI AMAN DONG.</p>
+    </div>
+
+    <div class="cards">
+      <div class="card highlight-saldo">
+        <div class="card-top"><p>TOTAL SALDO</p><span class="card-icon">💎</span></div>
+        <h3 id="saldo">Rp0</h3>
+      </div>
+      <div class="card">
+        <div class="card-top"><p>TOTAL PEMASUKAN</p><span class="card-icon">📈</span></div>
+        <h3 id="masuk" class="green">Rp0</h3>
+      </div>
+      <div class="card">
+        <div class="card-top"><p>TOTAL PENGELUARAN</p><span class="card-icon">📉</span></div>
+        <h3 id="keluar" class="red">Rp0</h3>
+      </div>
+      <div class="card">
+        <div class="card-top"><p>TAGIHAN BELUM DIBAYAR</p><span class="card-icon">🧾</span></div>
+        <h3 id="tagihan">Rp0</h3>
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>💳 Tambah Catatan Keuangan</h3>
+      <div class="form-grid">
+        <select id="jenis">
+          <option value="masuk">Uang Masuk</option>
+          <option value="keluar">Uang Keluar</option>
+        </select>
+        <input id="nominal" type="text" inputmode="numeric" placeholder="Nominal (contoh: 500.000)">
+        <input id="keterangan" placeholder="Keterangan transaksi">
+        <input id="tanggal" type="date">
+        <div class="full-span">
+          <label class="field-label" for="buktiTransfer">Bukti Transfer / Struk (Opsional, format gambar)</label>
+          <input id="buktiTransfer" type="file" accept="image/*">
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="primary" onclick="tambahTransaksi()">+ Simpan Transaksi</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>📌 Catat Tagihan</h3>
+      <div class="form-grid">
+        <input id="namaTagihan" placeholder="Nama tagihan (contoh: Internet)">
+        <input id="jumlahTagihan" type="text" inputmode="numeric" placeholder="Jumlah tagihan (contoh: 250.000)">
+        <input id="jatuhTempo" type="date">
+        <select id="statusTagihan">
+          <option value="Belum Dibayar">Belum Dibayar</option>
+          <option value="Sudah Dibayar">Sudah Dibayar</option>
+        </select>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="primary" onclick="tambahTagihan()">+ Simpan Tagihan</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>📊 Riwayat Keuangan</h3>
+      <div class="tabs">
+        <button type="button" class="active" onclick="filterTransaksi('semua',this)">Semua</button>
+        <button type="button" onclick="filterTransaksi('masuk',this)">Pemasukan</button>
+        <button type="button" onclick="filterTransaksi('keluar',this)">Pengeluaran</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Tanggal</th><th>Keterangan</th><th>Jenis</th><th>Nominal</th><th>Bukti</th><th>Aksi</th></tr>
+          </thead>
+          <tbody id="daftarTransaksi"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>🗂️ Daftar Tagihan</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Nama</th><th>Jatuh Tempo</th><th>Nominal</th><th>Status</th><th>Aksi</th></tr>
+          </thead>
+          <tbody id="daftarTagihan"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <footer>BYFINANCE © 2026 • Private Wealth & Catatan Keuangan</footer>
+</div>
+
+<script>
+  /* ================= PENGATURAN DEFAULT & STORAGE ================= */
+  const DEFAULT_LOCK_BG = "https://i.imageupload.app/b0b146c1d55822fbd0a7.jpeg";
+  const KEY_SESI = "byfinance_unlocked";
+  const KEY_CONFIG = "byfinance_config_v7";
+
+  let config = Object.assign({
+    sandi: "bayuganteng",
+    bgMain: "",
+    bgLock: DEFAULT_LOCK_BG,
+    gelapMain: 65,
+    accent: "#38BDF8",
+    accentSecondary: "#E2E8F0",
+    judul: "KEUANGAN DANA SAYA",
+    subjudul: "SANTAI PASTI AMAN DONG.",
+    partikelAktif: true,
+    jenisPartikel: "bintang",
+    jumlahPartikel: 38,
+    gayaKartu: "luxury",
+    spotlightAktif: true,
+    shimmerKartu: true,
+    rippleAktif: true,
+    titleGradient: true,
+    clickSound: false,
+    hoverKartu: true,
+    headerGlow: true,
+    enterAnim: true,
+    compact: false,
+    modePrivasi: false,
+    countUp: true,
+    autoLockMenit: 0
+  }, JSON.parse(localStorage.getItem(KEY_CONFIG) || "{}"));
+
+  function simpanConfig() {
+    try {
+      localStorage.setItem(KEY_CONFIG, JSON.stringify(config));
+      terapkanConfig();
+    } catch (e) {
+      alert("Ukuran gambar background terlalu besar untuk penyimpanan browser. Gunakan gambar yang lebih kecil atau link URL.");
+    }
+  }
+
+  function hexToRgba(hex, alpha) {
+    let clean = hex.replace("#", "");
+    if (clean.length === 3) clean = clean.split("").map(c => c + c).join("");
+    let r = parseInt(clean.slice(0, 2), 16);
+    let g = parseInt(clean.slice(2, 4), 16);
+    let b = parseInt(clean.slice(4, 6), 16);
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+
+  function terapkanPreset(nama) {
+    if (nama === "crimson") {
+      config.accent = "#FF1E27";
+      config.accentSecondary = "#FBBF24";
+      config.gayaKartu = "luxury";
+      config.jenisPartikel = "bokeh";
+      config.partikelAktif = true;
+    } else if (nama === "gold") {
+      config.accent = "#F59E0B";
+      config.accentSecondary = "#FEF08A";
+      config.gayaKartu = "luxury";
+      config.jenisPartikel = "emas";
+      config.partikelAktif = true;
+    } else if (nama === "emerald") {
+      config.accent = "#10B981";
+      config.accentSecondary = "#6EE7B7";
+      config.gayaKartu = "neon";
+      config.jenisPartikel = "bokeh";
+      config.partikelAktif = true;
+    } else if (nama === "platinum") {
+      config.accent = "#38BDF8";
+      config.accentSecondary = "#E2E8F0";
+      config.gayaKartu = "luxury";
+      config.jenisPartikel = "bintang";
+      config.partikelAktif = true;
+    }
+    simpanConfig();
+    tampilToast("Tema VIP diterapkan!");
+  }
+
+  function togglePrivasi(aktif) {
+    config.modePrivasi = Boolean(aktif);
+    simpanConfig();
+    render(false);
+    tampilToast(config.modePrivasi ? "Mode privasi aktif (nominal disensor)" : "Nominal ditampilkan");
+  }
+
+  function terapkanConfig() {
+    document.documentElement.style.setProperty("--accent", config.accent);
+    document.documentElement.style.setProperty("--accent-secondary", config.accentSecondary || "#E2E8F0");
+    document.documentElement.style.setProperty("--accent-glow", hexToRgba(config.accent, 0.38));
+    document.getElementById("inputWarnaAksen").value = config.accent;
+
+    const overlayAlpha = (config.gelapMain / 100).toFixed(2);
+    if (config.bgMain) {
+      document.body.style.backgroundImage = `linear-gradient(rgba(4, 6, 13, ${overlayAlpha}), rgba(4, 6, 13, ${overlayAlpha})), url("${config.bgMain}")`;
+      document.getElementById("previewBgMain").style.backgroundImage = `url("${config.bgMain}")`;
+      document.getElementById("previewBgMain").textContent = "";
+    } else {
+      document.body.style.backgroundImage = `radial-gradient(circle at 50% 0%, ${hexToRgba(config.accent, 0.14)}, transparent 62%)`;
+      document.getElementById("previewBgMain").style.backgroundImage = "none";
+      document.getElementById("previewBgMain").textContent = "Default Mewah (Dark Ambient)";
+    }
+    document.getElementById("rangeGelapMain").value = config.gelapMain;
+    document.getElementById("labelGelapMain").textContent = config.gelapMain;
+
+    const lockBgUrl = config.bgLock || DEFAULT_LOCK_BG;
+    document.getElementById("lockScreen").style.backgroundImage = `linear-gradient(rgba(4, 6, 13, 0.58), rgba(4, 6, 13, 0.65)), url("${lockBgUrl}")`;
+    document.getElementById("previewBgLock").style.backgroundImage = `url("${lockBgUrl}")`;
+    document.getElementById("previewBgLock").textContent = "";
+
+    document.getElementById("teksJudulWeb").textContent = config.judul;
+    document.getElementById("teksSubjudulWeb").textContent = config.subjudul;
+    document.getElementById("inputJudulWeb").value = config.judul;
+    document.getElementById("inputSubjudulWeb").value = config.subjudul;
+
+    document.getElementById("chkPrivasiPanel").checked = Boolean(config.modePrivasi);
+    document.getElementById("btnQuickPrivasi").textContent = config.modePrivasi ? "🙈 Sensor On" : "👁️ Sensor";
+    document.getElementById("chkCountUp").checked = Boolean(config.countUp);
+    document.getElementById("selAutoLock").value = String(config.autoLockMenit || 0);
+
+    document.getElementById("chkPartikel").checked = Boolean(config.partikelAktif);
+    document.getElementById("selJenisPartikel").value = config.jenisPartikel;
+    document.getElementById("rangeJumlahPartikel").value = config.jumlahPartikel;
+    document.getElementById("labelJumlahPartikel").textContent = config.jumlahPartikel;
+    document.getElementById("selGayaKartu").value = config.gayaKartu;
+    document.getElementById("chkSpotlight").checked = Boolean(config.spotlightAktif);
+    document.getElementById("chkShimmer").checked = Boolean(config.shimmerKartu);
+    document.getElementById("chkRipple").checked = Boolean(config.rippleAktif);
+    document.getElementById("chkTitleGradient").checked = Boolean(config.titleGradient);
+    document.getElementById("chkClickSound").checked = Boolean(config.clickSound);
+    document.getElementById("chkHoverKartu").checked = Boolean(config.hoverKartu);
+    document.getElementById("chkHeaderGlow").checked = Boolean(config.headerGlow);
+    document.getElementById("chkEnterAnim").checked = Boolean(config.enterAnim);
+    document.getElementById("chkCompact").checked = Boolean(config.compact);
+
+    document.body.classList.toggle("fx-particles-on", Boolean(config.partikelAktif));
+    document.body.classList.toggle("fx-spotlight-on", Boolean(config.spotlightAktif));
+    document.body.classList.toggle("fx-card-shimmer", Boolean(config.shimmerKartu));
+    document.body.classList.toggle("fx-title-gradient", Boolean(config.titleGradient));
+    document.body.classList.toggle("fx-card-hover", Boolean(config.hoverKartu));
+    document.body.classList.toggle("fx-header-glow", Boolean(config.headerGlow));
+    document.body.classList.toggle("fx-enter-anim", Boolean(config.enterAnim));
+    document.body.classList.toggle("fx-compact", Boolean(config.compact));
+
+    document.body.classList.remove("style-luxury", "style-glass", "style-neon", "style-solid");
+    document.body.classList.add("style-" + (config.gayaKartu || "luxury"));
+
+    bangunPartikel();
+    resetAutoLockTimer();
+  }
+
+  /* ================= SPOTLIGHT, RIPPLE & SUARA KLIK ================= */
+  let pointerPos = { x: -999, y: -999 };
+  window.addEventListener("pointermove", function (e) {
+    pointerPos.x = e.clientX;
+    pointerPos.y = e.clientY;
+    if (config.spotlightAktif) {
+      document.documentElement.style.setProperty("--mouse-x", e.clientX + "px");
+      document.documentElement.style.setProperty("--mouse-y", e.clientY + "px");
+    }
+    resetAutoLockTimer();
+  });
+
+  window.addEventListener("keydown", resetAutoLockTimer);
+  window.addEventListener("touchstart", resetAutoLockTimer, { passive: true });
+
+  let audioCtx = null;
+  function bunyiKlikHalus() {
+    if (!config.clickSound) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(560, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(260, audioCtx.currentTime + 0.04);
+      gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.04);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.045);
+    } catch (e) {}
+  }
+
+  document.addEventListener("click", function (e) {
+    resetAutoLockTimer();
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    bunyiKlikHalus();
+    if (!config.rippleAktif) return;
+
+    const rect = btn.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height);
+    const ripple = document.createElement("span");
+    ripple.className = "ripple-circle";
+    ripple.style.width = ripple.style.height = size + "px";
+    const x = e.clientX ? e.clientX - rect.left - size / 2 : rect.width / 2 - size / 2;
+    const y = e.clientY ? e.clientY - rect.top - size / 2 : rect.height / 2 - size / 2;
+    ripple.style.left = x + "px";
+    ripple.style.top = y + "px";
+    btn.appendChild(ripple);
+    setTimeout(() => ripple.remove(), 600);
+  });
+
+  /* ================= MESIN EFEK PARTIKEL INTERAKTIF ================= */
+  const fxCanvas = document.getElementById("fxCanvas");
+  const fxCtx = fxCanvas.getContext("2d");
+  let partikelList = [];
+  let animFrameId = null;
+
+  function resizeCanvas() {
+    fxCanvas.width = window.innerWidth;
+    fxCanvas.height = window.innerHeight;
+  }
+  window.addEventListener("resize", resizeCanvas);
+
+  function bangunPartikel() {
+    resizeCanvas();
+    const count = Number(config.jumlahPartikel) || 38;
+    partikelList = [];
+    for (let i = 0; i < count; i++) {
+      partikelList.push({
+        x: Math.random() * fxCanvas.width,
+        y: Math.random() * fxCanvas.height,
+        r: config.jenisPartikel === "bokeh" ? (Math.random() * 14 + 4) : (Math.random() * 3.2 + 1.2),
+        vx: (Math.random() - 0.5) * 0.65,
+        vy: config.jenisPartikel === "salju" ? (Math.random() * 1.1 + 0.4) : ((Math.random() - 0.5) * 0.55),
+        alpha: Math.random() * 0.65 + 0.15,
+        pulse: Math.random() * Math.PI * 2
+      });
+    }
+    if (!animFrameId) loopPartikel();
+  }
+
+  function loopPartikel() {
+    fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+
+    if (config.partikelAktif) {
+      for (let p of partikelList) {
+        const dx = p.x - pointerPos.x;
+        const dy = p.y - pointerPos.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 110 && dist > 0) {
+          const force = (110 - dist) / 110;
+          p.x += (dx / dist) * force * 1.4;
+          p.y += (dy / dist) * force * 1.4;
+        }
+
+        p.x += p.vx;
+        p.y += p.vy;
+        p.pulse += 0.03;
+
+        if (p.x < -30) p.x = fxCanvas.width + 30;
+        if (p.x > fxCanvas.width + 30) p.x = -30;
+        if (p.y < -30) p.y = fxCanvas.height + 30;
+        if (p.y > fxCanvas.height + 30) p.y = -30;
+
+        let currentAlpha = p.alpha;
+        if (config.jenisPartikel === "bintang" || config.jenisPartikel === "emas") {
+          currentAlpha = Math.max(0.1, Math.min(0.95, p.alpha + Math.sin(p.pulse) * 0.35));
+        }
+
+        fxCtx.save();
+        fxCtx.globalAlpha = currentAlpha;
+
+        if (config.jenisPartikel === "bokeh") {
+          fxCtx.beginPath();
+          fxCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          fxCtx.fillStyle = hexToRgba(config.accent, 0.32);
+          fxCtx.fill();
+        } else if (config.jenisPartikel === "emas") {
+          fxCtx.beginPath();
+          fxCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          fxCtx.fillStyle = "#fbbf24";
+          fxCtx.shadowColor = "#f59e0b";
+          fxCtx.shadowBlur = 10;
+          fxCtx.fill();
+        } else if (config.jenisPartikel === "salju") {
+          fxCtx.beginPath();
+          fxCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          fxCtx.fillStyle = "#f8fafc";
+          fxCtx.fill();
+        } else {
+          fxCtx.beginPath();
+          fxCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          fxCtx.fillStyle = "#ffffff";
+          fxCtx.shadowColor = config.accent;
+          fxCtx.shadowBlur = 8;
+          fxCtx.fill();
+        }
+        fxCtx.restore();
+      }
+    }
+
+    animFrameId = requestAnimationFrame(loopPartikel);
+  }
+
+  function updateEfek() {
+    config.countUp = document.getElementById("chkCountUp").checked;
+    config.autoLockMenit = Number(document.getElementById("selAutoLock").value);
+    config.partikelAktif = document.getElementById("chkPartikel").checked;
+    config.jenisPartikel = document.getElementById("selJenisPartikel").value;
+    config.jumlahPartikel = Number(document.getElementById("rangeJumlahPartikel").value);
+    config.gayaKartu = document.getElementById("selGayaKartu").value;
+    config.spotlightAktif = document.getElementById("chkSpotlight").checked;
+    config.shimmerKartu = document.getElementById("chkShimmer").checked;
+    config.rippleAktif = document.getElementById("chkRipple").checked;
+    config.titleGradient = document.getElementById("chkTitleGradient").checked;
+    config.clickSound = document.getElementById("chkClickSound").checked;
+    config.hoverKartu = document.getElementById("chkHoverKartu").checked;
+    config.headerGlow = document.getElementById("chkHeaderGlow").checked;
+    config.enterAnim = document.getElementById("chkEnterAnim").checked;
+    config.compact = document.getElementById("chkCompact").checked;
+    simpanConfig();
+  }
+
+  function tampilToast(pesan) {
+    const t = document.getElementById("toast");
+    t.textContent = pesan;
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 2600);
+  }
+
+  /* ================= SISTEM KUNCI, SANDI & AUTO-LOCK ================= */
+  let autoLockTimeout = null;
+  function resetAutoLockTimer() {
+    clearTimeout(autoLockTimeout);
+    const menit = Number(config.autoLockMenit) || 0;
+    if (menit > 0 && sessionStorage.getItem(KEY_SESI) === "1") {
+      autoLockTimeout = setTimeout(() => {
+        kunciUlang();
+        tampilToast("Brankas dikunci otomatis demi keamanan.");
+      }, menit * 60 * 1000);
+    }
+  }
+
+  function bukaAkses(e) {
+    e.preventDefault();
+    const input = document.getElementById("inputSandi");
+    const errorEl = document.getElementById("pesanError");
+    if (input.value === config.sandi) {
+      sessionStorage.setItem(KEY_SESI, "1");
+      errorEl.textContent = "";
+      input.value = "";
+      terapkanStatusKunci(false);
+      render(true);
+    } else {
+      errorEl.textContent = "SANDI SALAH. JANGAN BODOH KALI.";
+      input.select();
+    }
+  }
+
+  function kunciUlang() {
+    sessionStorage.removeItem(KEY_SESI);
+    clearTimeout(autoLockTimeout);
+    terapkanStatusKunci(true);
+  }
+
+  function terapkanStatusKunci(terkunci) {
+    const lockScreen = document.getElementById("lockScreen");
+    if (terkunci) {
+      document.body.classList.add("app-locked");
+      lockScreen.style.display = "flex";
+      setTimeout(() => document.getElementById("inputSandi").focus(), 50);
+    } else {
+      document.body.classList.remove("app-locked");
+      lockScreen.style.display = "none";
+      resetAutoLockTimer();
+    }
+  }
+
+  /* ================= FUNGSI PANEL PENGATURAN ================= */
+  function bukaPanel() {
+    document.getElementById("panelModal").classList.add("open");
+  }
+
+  function tutupModal(id) {
+    document.getElementById(id).classList.remove("open");
+    if (id === "buktiModal") document.getElementById("gambarBuktiModal").src = "";
+  }
+
+  function gantiTabPanel(tabId, btn) {
+    document.querySelectorAll(".panel-pane").forEach(p => p.classList.remove("active"));
+    document.querySelectorAll(".panel-tab-btn").forEach(b => b.classList.remove("active"));
+    document.getElementById(tabId).classList.add("active");
+    btn.classList.add("active");
+  }
+
+  function kompresGambar(file, maxLebar = 1280, kualitas = 0.78) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = function (event) {
+        const img = new Image();
+        img.onload = function () {
+          let lebar = img.width;
+          let tinggi = img.height;
+          if (lebar > maxLebar) {
+            tinggi = Math.round((tinggi * maxLebar) / lebar);
+            lebar = maxLebar;
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = lebar;
+          canvas.height = tinggi;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, lebar, tinggi);
+          resolve(canvas.toDataURL("image/jpeg", kualitas));
+        };
+        img.onerror = reject;
+        img.src = event.target.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function handleUploadBg(input, target) {
+    if (!input.files || !input.files[0]) return;
+    try {
+      const dataUrl = await kompresGambar(input.files[0], 1366, 0.75);
+      config[target] = dataUrl;
+      simpanConfig();
+      tampilToast("Background berhasil diperbarui!");
+      input.value = "";
+    } catch (e) {
+      alert("Gagal memuat gambar.");
+    }
+  }
+
+  function simpanUrlBg(target) {
+    const inputId = target === "bgMain" ? "urlBgMain" : "urlBgLock";
+    const url = document.getElementById(inputId).value.trim();
+    if (!url) return alert("Masukkan link URL gambar terlebih dahulu.");
+    config[target] = url;
+    simpanConfig();
+    document.getElementById(inputId).value = "";
+    tampilToast("Background URL diterapkan!");
+  }
+
+  function hapusBg(target) {
+    config[target] = "";
+    simpanConfig();
+    tampilToast("Background dikembalikan ke default mewah.");
+  }
+
+  function resetBgLock() {
+    config.bgLock = DEFAULT_LOCK_BG;
+    simpanConfig();
+    tampilToast("Background layar kunci direset.");
+  }
+
+  function ubahKegelapanBg(val) {
+    config.gelapMain = Number(val);
+    simpanConfig();
+  }
+
+  function ubahWarnaAksen(warna) {
+    config.accent = warna;
+    simpanConfig();
+    tampilToast("Warna tema diubah!");
+  }
+
+  function simpanTeksTema() {
+    const j = document.getElementById("inputJudulWeb").value.trim();
+    const s = document.getElementById("inputSubjudulWeb").value.trim();
+    if (j) config.judul = j;
+    if (s) config.subjudul = s;
+    simpanConfig();
+    tampilToast("Teks dashboard disimpan!");
+  }
+
+  function prosesGantiSandi() {
+    const lama = document.getElementById("sandiLama").value;
+    const baru = document.getElementById("sandiBaru").value.trim();
+    const konfirmasi = document.getElementById("konfirmasiSandiBaru").value.trim();
+
+    if (lama !== config.sandi) return alert("Kata sandi lama salah!");
+    if (baru.length < 4) return alert("Kata sandi baru minimal 4 karakter!");
+    if (baru !== konfirmasi) return alert("Konfirmasi kata sandi baru tidak cocok!");
+
+    config.sandi = baru;
+    simpanConfig();
+    document.getElementById("sandiLama").value = "";
+    document.getElementById("sandiBaru").value = "";
+    document.getElementById("konfirmasiSandiBaru").value = "";
+    tampilToast("Kata sandi berhasil diganti!");
+  }
+
+  function exportData() {
+    const backup = {
+      tanggalBackup: new Date().toISOString(),
+      config: config,
+      transaksi: transaksi,
+      tagihanData: tagihanData
+    };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `Backup_BYFinance_${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    tampilToast("File backup berhasil diunduh!");
+  }
+
+  function importData(input) {
+    if (!input.files || !input.files[0]) return;
+    const reader = new FileReader();
+    reader.onload = function (e) {
+      try {
+        const data = JSON.parse(e.target.result);
+        if (data.transaksi) transaksi = data.transaksi;
+        if (data.tagihanData) tagihanData = data.tagihanData;
+        if (data.config) {
+          config = Object.assign(config, data.config);
+          simpanConfig();
+        }
+        simpan();
+        tampilToast("Data berhasil dipulihkan!");
+      } catch (err) {
+        alert("File backup tidak valid atau rusak.");
+      }
+      input.value = "";
+    };
+    reader.readAsText(input.files[0]);
+  }
+
+  /* ================= LOGIKA KEUANGAN UTAMA & COUNT-UP ================= */
+  let transaksi = JSON.parse(localStorage.getItem("transaksi")) || [];
+  let tagihanData = JSON.parse(localStorage.getItem("tagihanData")) || [];
+  let filterAktif = "semua";
+  let lastNumbers = { saldo: 0, masuk: 0, keluar: 0, tagihan: 0 };
+
+  function formatInputRibuan(el) {
+    let angkaBersih = el.value.replace(/\D/g, "");
+    if (!angkaBersih) { el.value = ""; return; }
+    el.value = Number(angkaBersih).toLocaleString("id-ID");
+  }
+  function ambilAngkaMurni(nilai) { return Number(String(nilai).replace(/\D/g, "")); }
+
+  document.getElementById("nominal").addEventListener("input", function () { formatInputRibuan(this); });
+  document.getElementById("jumlahTagihan").addEventListener("input", function () { formatInputRibuan(this); });
+
+  function rupiah(angka) {
+    if (config.modePrivasi) return "Rp ••••••";
+    return "Rp" + Number(angka).toLocaleString("id-ID");
+  }
+
+  function animasiAngka(elId, key, targetVal, pakaiAnimasi) {
+    const el = document.getElementById(elId);
+    if (config.modePrivasi) {
+      el.textContent = "Rp ••••••";
+      lastNumbers[key] = targetVal;
+      return;
+    }
+    if (!pakaiAnimasi || !config.countUp) {
+      el.textContent = "Rp" + Number(targetVal).toLocaleString("id-ID");
+      lastNumbers[key] = targetVal;
+      return;
+    }
+    const startVal = lastNumbers[key] || 0;
+    const duration = 520;
+    const startTime = performance.now();
+
+    function step(now) {
+      const progress = Math.min((now - startTime) / duration, 1);
+      const ease = 1 - Math.pow(1 - progress, 3);
+      const current = Math.round(startVal + (targetVal - startVal) * ease);
+      el.textContent = "Rp" + current.toLocaleString("id-ID");
+      if (progress < 1) {
+        requestAnimationFrame(step);
+      } else {
+        lastNumbers[key] = targetVal;
+      }
+    }
+    requestAnimationFrame(step);
+  }
+
+  function simpan() {
+    try {
+      localStorage.setItem("transaksi", JSON.stringify(transaksi));
+      localStorage.setItem("tagihanData", JSON.stringify(tagihanData));
+      render(true);
+    } catch (err) {
+      alert("Penyimpanan browser penuh. Hapus beberapa transaksi lama atau bukti gambarnya.");
+    }
+  }
+
+  async function tambahTransaksi() {
+    let jenis = document.getElementById("jenis").value;
+    let nominal = ambilAngkaMurni(document.getElementById("nominal").value);
+    let ket = document.getElementById("keterangan").value.trim();
+    let tanggal = document.getElementById("tanggal").value;
+    let fileInput = document.getElementById("buktiTransfer");
+
+    if (!nominal || nominal <= 0 || !ket || !tanggal) {
+      alert("Lengkapi semua data transaksi!");
+      return;
+    }
+
+    let bukti = "";
+    if (fileInput.files && fileInput.files[0]) {
+      try {
+        bukti = await kompresGambar(fileInput.files[0], 640, 0.72);
+      } catch (e) {
+        alert("Gagal memproses gambar bukti transfer.");
+        return;
+      }
+    }
+
+    transaksi.unshift({ id: Date.now(), jenis, nominal, ket, tanggal, bukti });
+    document.getElementById("nominal").value = "";
+    document.getElementById("keterangan").value = "";
+    fileInput.value = "";
+    simpan();
+    tampilToast("Transaksi disimpan!");
+  }
+
+  function lihatBukti(id) {
+    let item = transaksi.find(t => t.id === id);
+    if (!item || !item.bukti) return;
+    document.getElementById("judulBukti").textContent = `Bukti: ${item.ket} (${rupiah(item.nominal)})`;
+    document.getElementById("gambarBuktiModal").src = item.bukti;
+    document.getElementById("buktiModal").classList.add("open");
+  }
+
+  function tambahTagihan() {
+    let nama = document.getElementById("namaTagihan").value.trim();
+    let nominal = ambilAngkaMurni(document.getElementById("jumlahTagihan").value);
+    let tempo = document.getElementById("jatuhTempo").value;
+    let status = document.getElementById("statusTagihan").value;
+
+    if (!nama || nominal <= 0 || !tempo) {
+      alert("Lengkapi semua data tagihan!");
+      return;
+    }
+    tagihanData.unshift({ id: Date.now(), nama, nominal, tempo, status });
+    document.getElementById("namaTagihan").value = "";
+    document.getElementById("jumlahTagihan").value = "";
+    simpan();
+    tampilToast("Tagihan disimpan!");
+  }
+
+  function hapusTransaksi(id) { if (confirm("Hapus transaksi ini?")) { transaksi = transaksi.filter(t => t.id !== id); simpan(); } }
+  function hapusTagihan(id) { if (confirm("Hapus tagihan ini?")) { tagihanData = tagihanData.filter(t => t.id !== id); simpan(); } }
+  function ubahStatus(id) {
+    let t = tagihanData.find(t => t.id === id);
+    if (!t) return;
+    t.status = t.status === "Sudah Dibayar" ? "Belum Dibayar" : "Sudah Dibayar";
+    simpan();
+  }
+  function filterTransaksi(filter, tombol) {
+    filterAktif = filter;
+    document.querySelectorAll(".tabs button").forEach(b => b.classList.remove("active"));
+    tombol.classList.add("active");
+    renderTransaksi();
+  }
+
+  function render(pakaiAnimasi = true) {
+    let totalMasuk = transaksi.filter(t => t.jenis === "masuk").reduce((a, t) => a + t.nominal, 0);
+    let totalKeluar = transaksi.filter(t => t.jenis === "keluar").reduce((a, t) => a + t.nominal, 0);
+    let totalTagihan = tagihanData.filter(t => t.status === "Belum Dibayar").reduce((a, t) => a + t.nominal, 0);
+    let totalSaldo = totalMasuk - totalKeluar;
+
+    animasiAngka("masuk", "masuk", totalMasuk, pakaiAnimasi);
+    animasiAngka("keluar", "keluar", totalKeluar, pakaiAnimasi);
+    animasiAngka("saldo", "saldo", totalSaldo, pakaiAnimasi);
+    animasiAngka("tagihan", "tagihan", totalTagihan, pakaiAnimasi);
+
+    renderTransaksi();
+    renderTagihan();
+  }
+
+  function escapeHTML(value) {
+    return String(value).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  function renderTransaksi() {
+    let data = transaksi.filter(t => filterAktif === "semua" || t.jenis === filterAktif);
+    document.getElementById("daftarTransaksi").innerHTML = data.length ? data.map(t => {
+      let kolomBukti = t.bukti
+        ? `<img src="${t.bukti}" class="bukti-thumb" onclick="lihatBukti(${t.id})" alt="Bukti"><button type="button" class="muted small-btn" onclick="lihatBukti(${t.id})">Lihat</button>`
+        : `<span class="no-bukti">-</span>`;
+      return `<tr><td>${escapeHTML(t.tanggal)}</td><td>${escapeHTML(t.ket)}</td><td>${t.jenis === "masuk" ? '<span class="green">Masuk</span>' : '<span class="red">Keluar</span>'}</td><td><strong>${rupiah(t.nominal)}</strong></td><td>${kolomBukti}</td><td><button type="button" class="danger small-btn" onclick="hapusTransaksi(${t.id})">Hapus</button></td></tr>`;
+    }).join("") : '<tr><td colspan="6" class="empty">BELUM ADA TRANSAKSI.</td></tr>';
+  }
+
+  function renderTagihan() {
+    document.getElementById("daftarTagihan").innerHTML = tagihanData.length ? tagihanData.map(t => `<tr><td>${escapeHTML(t.nama)}</td><td>${escapeHTML(t.tempo)}</td><td><strong>${rupiah(t.nominal)}</strong></td><td><span class="status ${t.status === "Sudah Dibayar" ? "paid" : "unpaid"}">${t.status}</span></td><td><button type="button" class="success small-btn" onclick="ubahStatus(${t.id})">Ubah Status</button><button type="button" class="danger small-btn" onclick="hapusTagihan(${t.id})">Hapus</button></td></tr>`).join("") : '<tr><td colspan="5" class="empty">Belum ada tagihan.</td></tr>';
+  }
+
+  // Inisialisasi saat halaman dibuka
+  terapkanConfig();
+  const isUnlocked = sessionStorage.getItem(KEY_SESI) === "1";
+  terapkanStatusKunci(!isUnlocked);
+  document.getElementById("tanggal").value = new Date().toISOString().slice(0, 10);
+  render(isUnlocked);
+</script>
+</body>
+</html>
